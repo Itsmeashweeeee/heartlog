@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HeartLog">
+<meta name="theme-color" content="#0d1117">
+<title>HeartLog</title>
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1f2937;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.15);
+    --text: #e6edf3;
+    --muted: #7d8590;
+    --red: #e85555;
+    --red-dim: rgba(232,85,85,0.15);
+    --red-border: rgba(232,85,85,0.35);
+    --amber: #f0a84e;
+    --amber-dim: rgba(240,168,78,0.12);
+    --green: #3fb950;
+    --green-dim: rgba(63,185,80,0.12);
+    --blue: #58a6ff;
+    --blue-dim: rgba(88,166,255,0.12);
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior: none;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  /* NAV */
+  nav {
+    display: flex;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    padding-top: var(--safe-top);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .nav-tab {
+    flex: 1;
+    padding: 14px 0;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    font-family: var(--mono);
+  }
+
+  .nav-tab.active {
+    color: var(--text);
+    border-bottom-color: var(--red);
+  }
+
+  /* HEADER */
+  .app-header {
+    padding: 20px 20px 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .heart-icon {
+    width: 28px;
+    height: 28px;
+  }
+
+  .app-header h1 {
+    font-family: var(--mono);
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--text);
+    letter-spacing: -0.02em;
+  }
+
+  /* PAGES */
+  .page { display: none; flex: 1; overflow-y: auto; padding-bottom: calc(20px + var(--safe-bottom)); }
+  .page.active { display: block; }
+
+  /* QUICK LOG BUTTON */
+  .quick-log {
+    margin: 20px 20px 0;
+    background: var(--red);
+    border: none;
+    border-radius: 12px;
+    padding: 18px;
+    width: calc(100% - 40px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 500;
+    color: white;
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    transition: transform 0.1s, opacity 0.1s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .quick-log:active { transform: scale(0.97); opacity: 0.9; }
+
+  /* FORM */
+  .form-body { padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+
+  .field-group { display: flex; flex-direction: column; gap: 6px; }
+
+  .field-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  input[type="time"],
+  input[type="date"],
+  input[type="text"],
+  textarea,
+  select {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 12px 14px;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 16px;
+    width: 100%;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+    transition: border-color 0.2s;
+  }
+
+  input[type="time"]:focus,
+  input[type="date"]:focus,
+  input[type="text"]:focus,
+  textarea:focus,
+  select:focus {
+    border-color: var(--red);
+  }
+
+  textarea { resize: none; min-height: 80px; line-height: 1.5; }
+
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* CHIPS */
+  .chip-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .chip {
+    padding: 7px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border2);
+    font-size: 14px;
+    color: var(--muted);
+    background: var(--surface);
+    cursor: pointer;
+    transition: all 0.15s;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  .chip.on {
+    background: var(--red-dim);
+    border-color: var(--red-border);
+    color: var(--text);
+  }
+
+  .chip.amber.on {
+    background: var(--amber-dim);
+    border-color: rgba(240,168,78,0.4);
+    color: var(--amber);
+  }
+
+  /* SEVERITY */
+  .sev-track {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .sev-dot {
+    flex: 1;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--surface2);
+    cursor: pointer;
+    transition: background 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .sev-val {
+    font-family: var(--mono);
+    font-size: 20px;
+    font-weight: 500;
+    min-width: 32px;
+    text-align: right;
+  }
+
+  /* SUBMIT */
+  .btn-submit {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    padding: 14px;
+    width: 100%;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    transition: all 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .btn-submit:active { opacity: 0.7; transform: scale(0.98); }
+
+  /* DIVIDER */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 4px 0;
+  }
+
+  /* LOG LIST */
+  .log-header {
+    padding: 20px 20px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .log-header h2 {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .btn-copy-all {
+    background: none;
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-family: var(--mono);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .btn-copy-all:active { opacity: 0.6; }
+
+  .empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .entry {
+    margin: 0 16px 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    animation: slideIn 0.2s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .entry-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 8px;
+  }
+
+  .entry-time {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .sev-pill {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 10px;
+  }
+
+  .sev-low { background: var(--green-dim); color: var(--green); }
+  .sev-mid { background: var(--amber-dim); color: var(--amber); }
+  .sev-high { background: var(--red-dim); color: var(--red); }
+
+  .entry-activity {
+    font-size: 15px;
+    font-weight: 500;
+    margin-bottom: 6px;
+    color: var(--text);
+  }
+
+  .entry-symptoms {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    line-height: 1.5;
+  }
+
+  .entry-meta {
+    display: flex;
+    gap: 12px;
+    font-size: 12px;
+    color: var(--muted);
+    font-family: var(--mono);
+    margin-bottom: 8px;
+  }
+
+  .entry-notes {
+    font-size: 13px;
+    color: var(--muted);
+    font-style: italic;
+    margin-bottom: 8px;
+    border-left: 2px solid var(--border2);
+    padding-left: 10px;
+  }
+
+  .btn-delete {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 12px;
+    font-family: var(--mono);
+    cursor: pointer;
+    padding: 0;
+    opacity: 0.6;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .btn-delete:active { opacity: 1; color: var(--red); }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: calc(20px + var(--safe-bottom));
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--text);
+    color: var(--bg);
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-family: var(--mono);
+    font-weight: 500;
+    transition: transform 0.3s ease;
+    z-index: 200;
+    white-space: nowrap;
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* INSTALL BANNER */
+  .install-banner {
+    margin: 16px 20px 0;
+    background: var(--blue-dim);
+    border: 1px solid rgba(88,166,255,0.25);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13px;
+    color: var(--blue);
+    display: none;
+    line-height: 1.5;
+  }
+
+  .install-banner.visible { display: block; }
+
+  .btn-install {
+    margin-top: 8px;
+    background: var(--blue);
+    color: var(--bg);
+    border: none;
+    border-radius: 6px;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-family: var(--mono);
+    font-weight: 500;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ECG line decoration */
+  .ecg-line {
+    display: block;
+    width: 100%;
+    height: 24px;
+    opacity: 0.15;
+    margin: 0 0 -8px;
+  }
+
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-tab active" data-tab="log" onclick="switchTab('log')">Log Event</div>
+  <div class="nav-tab" data-tab="history" onclick="switchTab('history')">History</div>
+</nav>
+
+<!-- LOG PAGE -->
+<div id="page-log" class="page active">
+  <div class="app-header">
+    <svg class="heart-icon" viewBox="0 0 24 24" fill="none">
+      <path d="M12 21 L4.5 13.5 C2.5 11.5 2.5 8.5 4.5 6.5 C6.5 4.5 9.5 4.5 11.5 6.5 L12 7 L12.5 6.5 C14.5 4.5 17.5 4.5 19.5 6.5 C21.5 8.5 21.5 11.5 19.5 13.5 Z" fill="#e85555"/>
+      <polyline points="2,12 5,12 7,8 9,16 11,12 14,12 16,10 18,14 20,12 22,12" stroke="#e85555" stroke-width="1" fill="none" opacity="0.6"/>
+    </svg>
+    <h1>HeartLog</h1>
+  </div>
+
+  <button class="quick-log" onclick="stampNow()">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <circle cx="12" cy="12" r="10"/>
+      <line x1="12" y1="8" x2="12" y2="12"/>
+      <line x1="12" y1="16" x2="12.01" y2="16"/>
+    </svg>
+    I JUST PRESSED THE BUTTON
+  </button>
+
+  <div id="install-banner" class="install-banner">
+    📲 Add to your home screen to use offline. In Safari, tap <strong>Share → Add to Home Screen</strong>.
+  </div>
+
+  <div class="form-body">
+
+    <div class="row-2">
+      <div class="field-group">
+        <span class="field-label">Date</span>
+        <input type="date" id="f-date">
+      </div>
+      <div class="field-group">
+        <span class="field-label">Time</span>
+        <input type="time" id="f-time">
+      </div>
+    </div>
+
+    <div class="field-group">
+      <span class="field-label">What were you doing?</span>
+      <input type="text" id="f-activity" placeholder="e.g. walking upstairs, sitting, sleeping">
+    </div>
+
+    <div class="field-group">
+      <span class="field-label">Symptoms</span>
+      <div class="chip-wrap" id="symptom-chips">
+        <div class="chip" onclick="toggleChip(this)">Chest discomfort</div>
+        <div class="chip" onclick="toggleChip(this)">Chest pain</div>
+        <div class="chip" onclick="toggleChip(this)">Palpitations</div>
+        <div class="chip" onclick="toggleChip(this)">Fluttering</div>
+        <div class="chip" onclick="toggleChip(this)">Skipped beats</div>
+        <div class="chip" onclick="toggleChip(this)">Racing heart</div>
+        <div class="chip" onclick="toggleChip(this)">Shortness of breath</div>
+        <div class="chip" onclick="toggleChip(this)">Dizziness</div>
+        <div class="chip" onclick="toggleChip(this)">Lightheadedness</div>
+        <div class="chip" onclick="toggleChip(this)">Fatigue</div>
+        <div class="chip" onclick="toggleChip(this)">Nausea</div>
+        <div class="chip" onclick="toggleChip(this)">Sweating</div>
+        <div class="chip" onclick="toggleChip(this)">Pressure</div>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <span class="field-label">Severity — <span id="sev-label">5 / 10</span></span>
+      <div class="sev-track" id="sev-track"></div>
+    </div>
+
+    <div class="field-group">
+      <span class="field-label">Monitor button pressed?</span>
+      <div class="chip-wrap" id="btn-chips">
+        <div class="chip amber" onclick="toggleSingle(this,'btn-chips')">Yes</div>
+        <div class="chip amber" onclick="toggleSingle(this,'btn-chips')">No — forgot</div>
+        <div class="chip amber" onclick="toggleSingle(this,'btn-chips')">Not sure</div>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <span class="field-label">Blood glucose (optional)</span>
+      <input type="text" id="f-bg" placeholder="e.g. 142 mg/dL or 7.9 mmol">
+    </div>
+
+    <div class="field-group">
+      <span class="field-label">Notes</span>
+      <textarea id="f-notes" placeholder="Position, stress level, recent food, caffeine, anything else..."></textarea>
+    </div>
+
+    <button class="btn-submit" onclick="saveEntry()">SAVE EVENT →</button>
+
+  </div>
+</div>
+
+<!-- HISTORY PAGE -->
+<div id="page-history" class="page">
+  <div class="log-header">
+    <h2>All events</h2>
+    <button class="btn-copy-all" onclick="copyAll()">Copy for provider</button>
+  </div>
+  <div id="log-list"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── State ─────────────────────────────────────────────
+  let entries = JSON.parse(localStorage.getItem('hl-entries') || '[]');
+  let severity = 5;
+
+  // ── Init ──────────────────────────────────────────────
+  function init() {
+    setNow();
+    buildSevTrack();
+    renderHistory();
+    if (navigator.serviceWorker) {
+      navigator.serviceWorker.register('./sw.js');
+    }
+    // Show install hint on iOS Safari
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches;
+    if (isIos && !isStandalone) {
+      document.getElementById('install-banner').classList.add('visible');
+    }
+  }
+
+  function setNow() {
+    const d = new Date();
+    document.getElementById('f-date').value = d.toISOString().slice(0,10);
+    document.getElementById('f-time').value = d.toTimeString().slice(0,5);
+  }
+
+  // ── Severity track ────────────────────────────────────
+  function buildSevTrack() {
+    const track = document.getElementById('sev-track');
+    track.innerHTML = '';
+    for (let i = 1; i <= 10; i++) {
+      const dot = document.createElement('div');
+      dot.className = 'sev-dot';
+      dot.dataset.val = i;
+      dot.addEventListener('click', () => setSev(i));
+      track.appendChild(dot);
+    }
+    const valEl = document.createElement('span');
+    valEl.className = 'sev-val';
+    valEl.id = 'sev-num';
+    valEl.textContent = '5';
+    track.appendChild(valEl);
+    setSev(5);
+  }
+
+  function setSev(v) {
+    severity = v;
+    document.getElementById('sev-label').textContent = v + ' / 10';
+    document.getElementById('sev-num').textContent = v;
+    const dots = document.querySelectorAll('.sev-dot');
+    dots.forEach(d => {
+      const val = parseInt(d.dataset.val);
+      d.style.background = val <= v
+        ? (v <= 3 ? '#3fb950' : v <= 6 ? '#f0a84e' : '#e85555')
+        : 'var(--surface2)';
+    });
+  }
+
+  // ── Chips ─────────────────────────────────────────────
+  function toggleChip(el) { el.classList.toggle('on'); }
+
+  function toggleSingle(el, groupId) {
+    document.querySelectorAll('#'+groupId+' .chip').forEach(c => c.classList.remove('on'));
+    el.classList.add('on');
+  }
+
+  function getChips(groupId) {
+    return [...document.querySelectorAll('#'+groupId+' .chip.on')].map(c => c.textContent.trim());
+  }
+
+  // ── Quick stamp ───────────────────────────────────────
+  function stampNow() {
+    setNow();
+    switchTab('log');
+    document.getElementById('f-activity').focus();
+    showToast('Time stamped — fill in the rest');
+  }
+
+  // ── Save ──────────────────────────────────────────────
+  function saveEntry() {
+    const date = document.getElementById('f-date').value;
+    const time = document.getElementById('f-time').value;
+    const activity = document.getElementById('f-activity').value.trim();
+    const notes = document.getElementById('f-notes').value.trim();
+    const bg = document.getElementById('f-bg').value.trim();
+    const symptoms = getChips('symptom-chips');
+    const btnPressed = getChips('btn-chips')[0] || '';
+
+    if (!date || !time) { showToast('Add a date and time first'); return; }
+
+    const entry = {
+      id: Date.now(),
+      date, time, activity, symptoms,
+      severity, btnPressed, bg, notes
+    };
+
+    entries.unshift(entry);
+    localStorage.setItem('hl-entries', JSON.stringify(entries));
+    renderHistory();
+    resetForm();
+    switchTab('history');
+    showToast('Event saved');
+  }
+
+  function resetForm() {
+    document.getElementById('f-activity').value = '';
+    document.getElementById('f-notes').value = '';
+    document.getElementById('f-bg').value = '';
+    document.querySelectorAll('.chip.on').forEach(c => c.classList.remove('on'));
+    setSev(5);
+    setNow();
+  }
+
+  // ── Render history ────────────────────────────────────
+  function renderHistory() {
+    const el = document.getElementById('log-list');
+    if (!entries.length) {
+      el.innerHTML = '<div class="empty">No events logged yet.<br>Tap "Log Event" to add one.</div>';
+      return;
+    }
+    el.innerHTML = entries.map(e => {
+      const sevClass = e.severity <= 3 ? 'sev-low' : e.severity <= 6 ? 'sev-mid' : 'sev-high';
+      const sympStr = e.symptoms && e.symptoms.length ? e.symptoms.join(', ') : 'No symptoms selected';
+      return `<div class="entry">
+        <div class="entry-top">
+          <span class="entry-time">${e.date} · ${e.time}</span>
+          <span class="sev-pill ${sevClass}">${e.severity}/10</span>
+        </div>
+        <div class="entry-activity">${e.activity || 'Activity not noted'}</div>
+        <div class="entry-symptoms">${sympStr}</div>
+        <div class="entry-meta">
+          ${e.btnPressed ? '<span>Button: ' + e.btnPressed + '</span>' : ''}
+          ${e.bg ? '<span>BG: ' + e.bg + '</span>' : ''}
+        </div>
+        ${e.notes ? '<div class="entry-notes">' + e.notes + '</div>' : ''}
+        <button class="btn-delete" onclick="deleteEntry(${e.id})">delete</button>
+      </div>`;
+    }).join('');
+  }
+
+  function deleteEntry(id) {
+    if (!confirm('Delete this event?')) return;
+    entries = entries.filter(e => e.id !== id);
+    localStorage.setItem('hl-entries', JSON.stringify(entries));
+    renderHistory();
+    showToast('Deleted');
+  }
+
+  // ── Copy for provider ─────────────────────────────────
+  function copyAll() {
+    if (!entries.length) { showToast('Nothing to copy yet'); return; }
+    const txt = entries.slice().reverse().map((e, i) => {
+      const lines = [
+        `Event ${i+1} — ${e.date} at ${e.time}`,
+        `Activity: ${e.activity || 'Not noted'}`,
+        `Symptoms: ${e.symptoms && e.symptoms.length ? e.symptoms.join(', ') : 'None selected'}`,
+        `Severity: ${e.severity}/10`,
+        `Monitor button pressed: ${e.btnPressed || 'Not noted'}`,
+      ];
+      if (e.bg) lines.push(`Blood glucose: ${e.bg}`);
+      if (e.notes) lines.push(`Notes: ${e.notes}`);
+      return lines.join('\n');
+    }).join('\n\n---\n\n');
+
+    navigator.clipboard.writeText(txt)
+      .then(() => showToast('Copied — paste into message or notes'))
+      .catch(() => showToast('Copy failed — try selecting manually'));
+  }
+
+  // ── Tab switching ─────────────────────────────────────
+  function switchTab(name) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('page-'+name).classList.add('active');
+    document.querySelector('[data-tab="'+name+'"]').classList.add('active');
+  }
+
+  // ── Toast ─────────────────────────────────────────────
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  init();
+</script>
+</body>
+</html>
